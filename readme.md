@@ -72,6 +72,14 @@ Open `http://localhost:5173`. FastAPI allows `http://localhost:5173` and `http:/
 - `GET /test-model` → `{"summary": "..."}`
 - `POST /summarize/` → Request: `{"dialogue": "..."}` → Response: `{"summary": "..."}` (returns HTTP 400 on blank input)
 
+## Netlify Deployment (Frontend Only)
+
+Netlify hosts the React + Vite frontend (`frontend/dist`) only — it cannot run the Python FastAPI + PyTorch + T5-Small backend. Deploy the backend separately (e.g., AWS EC2 using `deploy/ec2-setup.sh`, Render, Railway, Hugging Face Spaces, or Cloudflare Containers), then:
+
+1. Connect `sovan2006/text-summarizer-fastapi` in Netlify (or click Deploy from GitHub). `netlify.toml` sets `base = "frontend"`, `publish = "dist"`, `command = "pnpm build"`, and the SPA fallback (`/* -> /index.html 200`).
+2. Set `VITE_API_BASE_URL` in **Netlify → Site configuration → Environment variables** to your backend's public HTTPS URL (for example `https://your-backend.example.com`). Do not put secrets in `VITE_` variables.
+3. Add your Netlify site URL (e.g., `https://your-site.netlify.app`) to the backend's `CORS_ORIGINS` environment variable.
+
 ## Cloudflare Workers + Containers Deployment
 
 This repository includes a Cloudflare Workers + Containers setup (`cloudflare.config.ts`, `worker/index.ts`, and `.github/workflows/deploy-cloudflare.yml`) that runs the exact FastAPI + T5-Small Docker image on a `standard-1` container (4 GiB RAM) with a 5-minute inactivity sleep timeout.

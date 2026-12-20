@@ -40,9 +40,10 @@ results/
 *.pth
 *.bin
 
-# Frontend / Cloudflare tooling
+# Frontend / Deployment tooling
 node_modules/
 .cloudflare/
+.netlify/
 frontend/node_modules/
 frontend/dist/
 frontend/.env*
