@@ -72,6 +72,34 @@ Open `http://localhost:5173`. FastAPI allows `http://localhost:5173` and `http:/
 - `GET /test-model` → `{"summary": "..."}`
 - `POST /summarize/` → Request: `{"dialogue": "..."}` → Response: `{"summary": "..."}` (returns HTTP 400 on blank input)
 
+## Google Cloud Run Deployment (Recommended Free-Tier Single Container)
+
+Google Cloud Run runs the **entire** SummarIQ AI app (built React SPA + FastAPI + CPU PyTorch + fine-tuned T5-Small model) from one HTTPS URL, with zero CORS configuration and scale-to-zero billing (`us-central1` Always Free tier: 180,000 vCPU-s, 360,000 GiB-s, and 2M requests/month — requires a Google Cloud billing profile/card for verification).
+
+`.gcloudignore` intentionally overrides `.gitignore` so `Text_Summarization/model.safetensors` (~242 MB) **is** uploaded to Cloud Build.
+
+```bash
+# In Google Cloud Shell (pre-authenticated, no local install needed) or after `gcloud auth login`:
+git clone https://github.com/sovan2006/text-summarizer-fastapi.git
+cd text-summarizer-fastapi
+git lfs install && git lfs pull
+
+gcloud services enable run.googleapis.com cloudbuild.googleapis.com artifactregistry.googleapis.com
+
+gcloud run deploy summariq-ai \
+  --source . \
+  --region us-central1 \
+  --allow-unauthenticated \
+  --cpu 1 \
+  --memory 2Gi \
+  --min-instances 0 \
+  --max-instances 1 \
+  --concurrency 2 \
+  --timeout 120
+```
+
+> **Optional (pair with Netlify):** If you prefer hosting the frontend on Netlify instead of the same container, set `VITE_API_BASE_URL` on Netlify to the Cloud Run HTTPS URL and pass `--set-env-vars CORS_ORIGINS=https://<your-site>.netlify.app` to `gcloud run deploy`.
+
 ## Netlify Deployment (Frontend Only)
 
 Netlify hosts the React + Vite frontend (`frontend/dist`) only — it cannot run the Python FastAPI + PyTorch + T5-Small backend. Deploy the backend separately (e.g., AWS EC2 using `deploy/ec2-setup.sh`, Render, Railway, Hugging Face Spaces, or Cloudflare Containers), then:

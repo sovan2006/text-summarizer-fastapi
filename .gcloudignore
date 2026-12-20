@@ -1,0 +1,36 @@
+# Explicit upload rules for `gcloud run deploy --source .`
+# IMPORTANT: Do NOT ignore `Text_Summarization/model.safetensors` here (unlike .gitignore).
+.git
+.github
+.gitignore
+.gitattributes
+.cloudflare
+.netlify
+.venv
+venv
+env
+.env
+.env.*
+__pycache__
+*.pyc
+*.pyo
+node_modules
+frontend/node_modules
+frontend/dist
+frontend/.env*
+worker
+cloudflare.config.ts
+tsconfig.worker.json
+package.json
+package-lock.json
+netlify.toml
+docker-compose.yml
+Caddyfile
+deploy
+TextSummarizerApplication
+*.csv
+*.ipynb
+.DS_Store
+.vscode
+readme.md
+index.html
