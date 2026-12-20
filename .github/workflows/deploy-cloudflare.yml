@@ -1,0 +1,87 @@
+name: Deploy to Cloudflare Workers + Containers
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "app.py"
+      - "requirements.txt"
+      - "Dockerfile"
+      - ".dockerignore"
+      - "cloudflare.config.ts"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.worker.json"
+      - "worker/**"
+      - "frontend/**"
+      - "Text_Summarization/**"
+      - ".github/workflows/deploy-cloudflare.yml"
+  push:
+    branches: [main]
+    paths:
+      - "app.py"
+      - "requirements.txt"
+      - "Dockerfile"
+      - ".dockerignore"
+      - "cloudflare.config.ts"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.worker.json"
+      - "worker/**"
+      - "frontend/**"
+      - "Text_Summarization/**"
+      - ".github/workflows/deploy-cloudflare.yml"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CF_SEND_TELEMETRY: "false"
+    steps:
+      - name: Checkout repository (with Git LFS model weights)
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Verify LFS model weights are present
+        run: |
+          size="$(stat -c%s Text_Summarization/model.safetensors)"
+          echo "model.safetensors size: ${size} bytes"
+          test "$size" -gt 100000000
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Cloudflare CLI and Worker tooling
+        run: npm ci
+
+      - name: Type-check Worker and Cloudflare config
+        run: npm run typecheck:worker
+
+      - name: Check Cloudflare deployment secrets
+        id: check-secrets
+        if: github.event_name != 'pull_request'
+        env:
+          HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+          HAS_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+        run: |
+          if [ "$HAS_TOKEN" = "true" ] && [ "$HAS_ACCOUNT" = "true" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::CLOUDFLARE_API_TOKEN and/or CLOUDFLARE_ACCOUNT_ID not configured yet — running dry-run build validation only."
+          fi
+
+      - name: Validate Cloudflare config and container build (dry run)
+        if: github.event_name == 'pull_request' || steps.check-secrets.outputs.ready != 'true'
+        run: npm run cf:dry-run
+
+      - name: Deploy Worker and Container to Cloudflare
+        if: github.event_name != 'pull_request' && steps.check-secrets.outputs.ready == 'true'
+        run: npm run cf:deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

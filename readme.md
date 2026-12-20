@@ -72,6 +72,26 @@ Open `http://localhost:5173`. FastAPI allows `http://localhost:5173` and `http:/
 - `GET /test-model` → `{"summary": "..."}`
 - `POST /summarize/` → Request: `{"dialogue": "..."}` → Response: `{"summary": "..."}` (returns HTTP 400 on blank input)
 
+## Cloudflare Workers + Containers Deployment
+
+This repository includes a Cloudflare Workers + Containers setup (`cloudflare.config.ts`, `worker/index.ts`, and `.github/workflows/deploy-cloudflare.yml`) that runs the exact FastAPI + T5-Small Docker image on a `standard-1` container (4 GiB RAM) with a 5-minute inactivity sleep timeout.
+
+**Prerequisites:**
+- Cloudflare **Workers Paid** plan ($5/mo base, required for Containers)
+- GitHub Actions repository secrets:
+  - `CLOUDFLARE_API_TOKEN`
+  - `CLOUDFLARE_ACCOUNT_ID`
+
+After adding both secrets in **GitHub → Settings → Secrets and variables → Actions**, trigger the **Deploy to Cloudflare Workers + Containers** workflow (or push to `main`). Without those secrets, the workflow still runs type-checking, Docker build, and `cf deploy --dry-run`.
+
+For local deploys (requires Docker Desktop or Colima running locally and Node.js 22.18+):
+
+```bash
+npm ci
+cf auth login
+npm run cf:deploy
+```
+
 ## Docker Deployment (Local or AWS EC2)
 
 Build and run with Docker Compose (HTTP on port 80 by default):

@@ -9,6 +9,13 @@ env
 .env
 .env.*
 !.env.example
+node_modules
+.cloudflare
+worker
+cloudflare.config.ts
+tsconfig.worker.json
+package.json
+package-lock.json
 frontend/node_modules
 frontend/dist
 frontend/.env*

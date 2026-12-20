@@ -40,7 +40,9 @@ results/
 *.pth
 *.bin
 
-# Frontend
+# Frontend / Cloudflare tooling
+node_modules/
+.cloudflare/
 frontend/node_modules/
 frontend/dist/
 frontend/.env*
