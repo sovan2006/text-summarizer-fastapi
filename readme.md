@@ -1,85 +1,256 @@
-# SummarIQ AI — Text Summarizer (FastAPI + React + T5)
+# SummarIQ AI — Intelligent Text Summarizer
 
-Dialogue and text summarization powered by a fine-tuned T5-Small model (trained on SAMSum), a FastAPI backend, and the **SummarIQ AI** React + Vite + Tailwind CSS frontend.
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Netlify-00C7B7?style=for-the-badge&logo=netlify&logoColor=white)](https://lustrous-elf-519a00.netlify.app/)
+[![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?style=flat-square&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
+[![PyTorch](https://img.shields.io/badge/PyTorch-Inference-EE4C2C?style=flat-square&logo=pytorch&logoColor=white)](https://pytorch.org/)
 
-- **GitHub Repository:** https://github.com/sovan2006/text-summarizer-fastapi
-- **API Documentation:** `<your-app-url>/docs`
+SummarIQ AI is a full-stack NLP application that converts conversations, meeting transcripts, and long text into concise, meaningful summaries. It combines a **T5-Small transformer fine-tuned on the SAMSum dialogue summarization dataset**, a FastAPI inference API, and a responsive React dashboard.
+
+## Live Demo
+
+- **Web application:** [Launch SummarIQ AI](https://lustrous-elf-519a00.netlify.app/)
+- **AI summarizer workspace:** [Summarizer](https://lustrous-elf-519a00.netlify.app/workspace/summarizer)
+- **Source code:** [GitHub Repository](https://github.com/sovan2006/text-summarizer-fastapi)
+- **API documentation:** `<backend-url>/docs` (local: [Swagger UI](http://localhost:8000/docs))
+
+> The Netlify deployment hosts the frontend. To generate summaries, it must be connected to a running FastAPI inference backend.
+
+## Key Features
+
+- **AI-powered summarization:** Generate abstractive summaries with a fine-tuned T5-Small model.
+- **Dialogue understanding:** Summarize meetings, support conversations, and chat transcripts.
+- **Flexible input:** Paste text, import a TXT file, or load a sample conversation.
+- **Interactive workspace:** View the original text and generated summary side by side.
+- **Export options:** Copy results or export summaries as TXT or Markdown.
+- **Summary history:** Opt-in, browser-local history for revisiting previous summaries.
+- **Analytics and model information:** Explore summary activity and model details from the dashboard.
+- **API integration:** Use FastAPI REST endpoints and interactive Swagger documentation.
+- **CPU inference:** Run the included model without a dedicated GPU.
+
+## System Architecture
+
+```mermaid
+flowchart LR
+    U["User"] --> F["React + Vite Dashboard"]
+    F -->|"POST /summarize/"| A["FastAPI Backend"]
+    A --> T["T5 Tokenizer"]
+    T --> M["Fine-tuned T5-Small"]
+    M --> D["Decode Generated Summary"]
+    D -->|"JSON Response"| F
+    F --> H["Display / Export / Local History"]
+```
+
+## Technology Stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS |
+| Backend | Python, FastAPI, Uvicorn |
+| AI / NLP | T5-Small, Hugging Face Transformers, PyTorch |
+| Fine-tuning dataset | SAMSum |
+| Model storage | Git LFS, Safetensors |
+| Frontend hosting | Netlify |
+| Backend deployment options | Google Cloud Run, Docker, AWS EC2, Cloudflare Containers |
+
+## AI Model
+
+| Property | Details |
+| --- | --- |
+| Base model | T5-Small |
+| Architecture | Encoder-decoder transformer |
+| Task | Abstractive dialogue and text summarization |
+| Training dataset | SAMSum |
+| Maximum backend input | 512 model tokens |
+| Model weights | `Text_Summarization/model.safetensors` (~242 MB) |
+| Inference | CPU supported |
+
+SAMSum contains conversational dialogues paired with human-written summaries, making the fine-tuned model especially suitable for short conversations and meeting-style text.
+
+## Example
+
+**Input**
+
+```text
+Sovan: How is the project progressing?
+Tejas: The backend is complete, but the frontend requires testing.
+Sovan: Please complete the testing by Friday.
+Tejas: Sure, I will also fix any issues before the deadline.
+```
+
+**Illustrative summary**
+
+```text
+The backend is complete. Tejas will test the frontend and fix issues by Friday.
+```
+
+Actual generated wording may vary based on the model and inference settings.
 
 ## Project Structure
 
 ```text
-.
-├── app.py                   # FastAPI API + static/SPA serving for frontend/dist
-├── requirements.txt         # Backend Python dependencies (transformers v5+)
-├── Dockerfile               # Multi-stage build: Vite frontend + CPU PyTorch FastAPI
-├── docker-compose.yml       # Single-host deployment (app + Caddy reverse proxy)
-├── Caddyfile                # HTTP on :80 by default, auto-HTTPS when SITE_ADDRESS is a domain
+text-summarizer-fastapi/
+├── app.py                         # FastAPI API and optional SPA serving
+├── requirements.txt               # Python dependencies
+├── Dockerfile                     # Multi-stage frontend and backend build
+├── docker-compose.yml             # App and Caddy reverse proxy
+├── Caddyfile                      # HTTP and optional automatic HTTPS
+├── netlify.toml                   # Netlify build and SPA routing
+├── .gcloudignore                  # Cloud Build upload rules
+├── cloudflare.config.ts           # Cloudflare container configuration
+├── worker/
+│   └── index.ts                   # Cloudflare Worker entry point
 ├── deploy/
-│   └── ec2-setup.sh         # Ubuntu 24.04 EC2 bootstrap script (swap, Docker, LFS, compose)
-├── frontend/                # SummarIQ AI (React 19, Vite 8, Tailwind CSS v4, TypeScript)
-├── Text_Summarization/      # Fine-tuned T5-Small model (model.safetensors tracked via Git LFS)
-└── TextSummarizerApplication/ # Training notebook and SAMSum CSV datasets
+│   └── ec2-setup.sh               # Ubuntu EC2 bootstrap script
+├── frontend/                     # React + Vite + Tailwind dashboard
+├── Text_Summarization/            # Fine-tuned model and tokenizer
+├── TextSummarizerApplication/     # Training notebook and SAMSum CSV datasets
+└── .github/
+    └── workflows/                # Deployment automation
 ```
 
-## Important: Git LFS Model Weights
+## Getting Started
 
-`Text_Summarization/model.safetensors` (~242 MB) is tracked with Git LFS. After cloning:
+### Prerequisites
+
+- Python 3.11
+- Node.js compatible with the frontend's Vite version
+- pnpm
+- Git and Git LFS
+
+### 1. Clone the repository
 
 ```bash
+git clone https://github.com/sovan2006/text-summarizer-fastapi.git
+cd text-summarizer-fastapi
 git lfs install
 git lfs pull
 ```
 
-## Local Development
+> **Important:** The model weights are tracked using Git LFS. Ensure the actual Safetensors file is downloaded, rather than a Git LFS pointer, before running inference.
 
-### Option 1: Single-origin production build served by FastAPI
+### 2. Set up the backend
 
 ```bash
-# 1. Build the frontend for same-origin serving
+python3.11 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+```
+
+### 3. Run the backend
+
+```bash
+uvicorn app:app --host 0.0.0.0 --port 8000 --reload
+```
+
+- API: http://localhost:8000
+- Swagger UI: http://localhost:8000/docs
+- Health check: http://localhost:8000/health
+
+### 4. Run the frontend
+
+In a separate terminal:
+
+```bash
+cd frontend
+corepack enable
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Open http://localhost:5173.
+
+If needed, configure the frontend API endpoint with `VITE_API_BASE_URL=http://localhost:8000`. The backend permits local Vite origins by default and supports configuring additional origins through `CORS_ORIGINS`.
+
+### Alternative: Single-origin production build
+
+Build the frontend and serve the production SPA through FastAPI:
+
+```bash
 cd frontend
 corepack enable
 pnpm install --frozen-lockfile
 VITE_API_BASE_URL=/ pnpm build
 cd ..
 
-# 2. Install backend dependencies and run FastAPI
-python3.11 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
 uvicorn app:app --host 0.0.0.0 --port 8000
 ```
 
-Open `http://localhost:8000` (SPA) and `http://localhost:8000/docs` (Swagger UI).
+Open http://localhost:8000 for the application and http://localhost:8000/docs for API documentation.
 
-### Option 2: Separate Vite dev server + FastAPI backend
+## REST API
 
-Terminal 1 (backend):
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| GET | `/health` | Check service status and inference device |
+| GET | `/test-model` | Run a sample model inference |
+| POST | `/summarize/` | Generate a summary from input text |
+
+### Generate a summary
+
 ```bash
-uvicorn app:app --host 0.0.0.0 --port 8000 --reload
+curl -X POST http://localhost:8000/summarize/ \
+  -H "Content-Type: application/json" \
+  -d '{"dialogue":"Sovan: The meeting is at 10 AM. Tejas: I will join on time."}'
 ```
 
-Terminal 2 (frontend):
-```bash
-cd frontend
-pnpm dev
+Illustrative response:
+
+```json
+{
+  "summary": "Sovan and Tejas will attend the meeting at 10 AM."
+}
 ```
 
-Open `http://localhost:5173`. FastAPI allows `http://localhost:5173` and `http://127.0.0.1:5173` by default via the `CORS_ORIGINS` environment variable.
-
-## API Endpoints
-
-- `GET /health` → `{"status": "running", "device": "cpu"}`
-- `GET /test-model` → `{"summary": "..."}`
-- `POST /summarize/` → Request: `{"dialogue": "..."}` → Response: `{"summary": "..."}` (returns HTTP 400 on blank input)
-
-## Google Cloud Run Deployment (Recommended Free-Tier Single Container)
-
-Google Cloud Run runs the **entire** SummarIQ AI app (built React SPA + FastAPI + CPU PyTorch + fine-tuned T5-Small model) from one HTTPS URL, with zero CORS configuration and scale-to-zero billing (`us-central1` Always Free tier: 180,000 vCPU-s, 360,000 GiB-s, and 2M requests/month — requires a Google Cloud billing profile/card for verification).
-
-`.gcloudignore` intentionally overrides `.gitignore` so `Text_Summarization/model.safetensors` (~242 MB) **is** uploaded to Cloud Build.
+### Health check
 
 ```bash
-# In Google Cloud Shell (pre-authenticated, no local install needed) or after `gcloud auth login`:
+curl http://localhost:8000/health
+```
+
+Expected response for a CPU deployment:
+
+```json
+{
+  "status": "running",
+  "device": "cpu"
+}
+```
+
+Blank input to `POST /summarize/` returns HTTP 400.
+
+## Deployment
+
+### Option 1: Netlify frontend + separately hosted backend
+
+The live frontend is deployed at **https://lustrous-elf-519a00.netlify.app/**.
+
+1. Connect this GitHub repository to Netlify.
+2. Use the included `netlify.toml` configuration:
+   - Base directory: `frontend`
+   - Build command: `pnpm build`
+   - Publish directory: `dist`
+3. Deploy the FastAPI backend separately to a compatible Python or container host.
+4. Set the Netlify environment variable `VITE_API_BASE_URL` to the backend's public HTTPS URL.
+5. Configure the backend environment variable:
+
+   ```dotenv
+   CORS_ORIGINS=https://lustrous-elf-519a00.netlify.app
+   ```
+
+6. Redeploy the frontend and verify the health and summarization endpoints.
+
+Do not place secrets in frontend `VITE_` environment variables, because they are exposed in the client build.
+
+### Option 2: Google Cloud Run
+
+The Dockerfile builds both the React production frontend and the FastAPI inference service into a single container. Same-origin deployment removes the need for cross-origin API configuration.
+
+From an authenticated Google Cloud shell:
+
+```bash
 git clone https://github.com/sovan2006/text-summarizer-fastapi.git
 cd text-summarizer-fastapi
 git lfs install && git lfs pull
@@ -98,29 +269,64 @@ gcloud run deploy summariq-ai \
   --timeout 120
 ```
 
-> **Optional (pair with Netlify):** If you prefer hosting the frontend on Netlify instead of the same container, set `VITE_API_BASE_URL` on Netlify to the Cloud Run HTTPS URL and pass `--set-env-vars CORS_ORIGINS=https://<your-site>.netlify.app` to `gcloud run deploy`.
+The included `.gcloudignore` is configured to include the downloaded model weights in the source upload.
 
-## Netlify Deployment (Frontend Only)
+For a separate Netlify frontend, add the following flag to your deployment command:
 
-Netlify hosts the React + Vite frontend (`frontend/dist`) only — it cannot run the Python FastAPI + PyTorch + T5-Small backend. Deploy the backend separately (e.g., AWS EC2 using `deploy/ec2-setup.sh`, Render, Railway, Hugging Face Spaces, or Cloudflare Containers), then:
+```bash
+--set-env-vars CORS_ORIGINS=https://lustrous-elf-519a00.netlify.app
+```
 
-1. Connect `sovan2006/text-summarizer-fastapi` in Netlify (or click Deploy from GitHub). `netlify.toml` sets `base = "frontend"`, `publish = "dist"`, `command = "pnpm build"`, and the SPA fallback (`/* -> /index.html 200`).
-2. Set `VITE_API_BASE_URL` in **Netlify → Site configuration → Environment variables** to your backend's public HTTPS URL (for example `https://your-backend.example.com`). Do not put secrets in `VITE_` variables.
-3. Add your Netlify site URL (e.g., `https://your-site.netlify.app`) to the backend's `CORS_ORIGINS` environment variable.
+Cloud Run, Cloud Build, artifact storage, and network usage may incur charges. Review current pricing and billing settings before deploying.
 
-## Cloudflare Workers + Containers Deployment
+### Option 3: Docker Compose
 
-This repository includes a Cloudflare Workers + Containers setup (`cloudflare.config.ts`, `worker/index.ts`, and `.github/workflows/deploy-cloudflare.yml`) that runs the exact FastAPI + T5-Small Docker image on a `standard-1` container (4 GiB RAM) with a 5-minute inactivity sleep timeout.
+```bash
+docker compose up -d --build
+```
 
-**Prerequisites:**
-- Cloudflare **Workers Paid** plan ($5/mo base, required for Containers)
-- GitHub Actions repository secrets:
-  - `CLOUDFLARE_API_TOKEN`
-  - `CLOUDFLARE_ACCOUNT_ID`
+The Caddy reverse proxy serves the application over port 80 by default.
 
-After adding both secrets in **GitHub → Settings → Secrets and variables → Actions**, trigger the **Deploy to Cloudflare Workers + Containers** workflow (or push to `main`). Without those secrets, the workflow still runs type-checking, Docker build, and `cf deploy --dry-run`.
+For HTTPS with a custom domain pointing to the deployment server:
 
-For local deploys (requires Docker Desktop or Colima running locally and Node.js 22.18+):
+```bash
+echo "SITE_ADDRESS=summariq.yourdomain.com" > .env
+docker compose up -d
+```
+
+### Option 4: AWS EC2
+
+The repository includes an Ubuntu 24.04 bootstrap script to configure Docker, Git LFS, swap, and Docker Compose.
+
+A 2 GB RAM instance is the recommended starting point for the included CPU deployment. Smaller instances may require swap and may experience slower inference.
+
+Configure the instance firewall and security groups for HTTP (80), HTTPS (443), and restricted SSH (22).
+
+Review the setup script before running it:
+
+```bash
+git clone https://github.com/sovan2006/text-summarizer-fastapi.git
+cd text-summarizer-fastapi
+cat deploy/ec2-setup.sh
+bash deploy/ec2-setup.sh
+```
+
+To enable HTTPS with a configured domain:
+
+```bash
+bash deploy/ec2-setup.sh summariq.yourdomain.com
+```
+
+### Option 5: Cloudflare Workers + Containers
+
+The repository includes a Cloudflare Worker and container deployment configuration, along with the GitHub Actions workflow `.github/workflows/deploy-cloudflare.yml`.
+
+Configure the following repository secrets for deployment:
+
+- `CLOUDFLARE_API_TOKEN`
+- `CLOUDFLARE_ACCOUNT_ID`
+
+Run the deployment workflow, or use the configured local deployment command from a compatible Node.js and Docker environment:
 
 ```bash
 npm ci
@@ -128,45 +334,34 @@ cf auth login
 npm run cf:deploy
 ```
 
-## Docker Deployment (Local or AWS EC2)
+The container configuration uses a standard-1 instance with a five-minute inactivity sleep timeout. Check current Cloudflare Containers eligibility and pricing before deploying.
 
-Build and run with Docker Compose (HTTP on port 80 by default):
+## Limitations and Notes
 
-```bash
-docker compose up -d --build
-```
+- The backend truncates input to **512 model tokens**. Token counts differ from word counts. Long documents may require future chunking or hierarchical summarization.
+- The model is fine-tuned primarily on dialogues, so results may vary on technical articles or other out-of-domain text.
+- Generated summaries can omit details or introduce inaccuracies. Review summaries before relying on them.
+- The tokenizer configuration uses the Transformers v5 format; the project pins `transformers>=5.0.0,<6.0.0`.
+- The training notebook tokenized dialogues without a `summarize: ` prefix, while the current API preserves this prefix. Aligning preprocessing across training and inference is recommended.
+- Summary history is opt-in and stored in browser `localStorage`; it is not a cloud-synced database.
+- CPU inference and cold starts can affect response latency, depending on the hosting configuration.
 
-To enable automatic Let's Encrypt HTTPS with a custom domain pointing at your EC2 instance:
+## Potential Future Enhancements
 
-```bash
-echo "SITE_ADDRESS=summariq.yourdomain.com" > .env
-docker compose up -d
-```
-
-### AWS EC2 Quick Setup (Ubuntu 24.04)
-
-Launch a `t3.small` (recommended, 2 GB RAM) or `t3.micro` (1 GB RAM; script creates a 2 GB swapfile automatically) with inbound ports `22`, `80`, and `443` open, then run:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/sovan2006/text-summarizer-fastapi/main/deploy/ec2-setup.sh | bash
-```
-
-Pass a domain name as the first argument to enable automatic HTTPS:
-
-```bash
-bash deploy/ec2-setup.sh summariq.yourdomain.com
-```
-
-## Notes
-
-- `Text_Summarization/tokenizer_config.json` uses the `transformers` v5 tokenizer format, so `requirements.txt` pins `transformers>=5.0.0,<6.0.0`.
-- Browser summary history is opt-in and stored locally in `localStorage`.
-- Input text is truncated by the backend to 512 model tokens.
-- Note: The model training notebook tokenized dialogues without a `"summarize: "` prefix, while `app.py` currently preserves the upstream `"summarize: "` prefix.
+- Long-document summarization using chunking
+- PDF and DOCX text extraction
+- Multi-language summarization
+- Model evaluation using ROUGE and factual-consistency checks
+- Inference optimization and automated integration testing
+- Optional secure, server-side summary history
 
 ## Author
 
-**Sovan Barik** — B.Tech Artificial Intelligence & Machine Learning
-- GitHub: https://github.com/sovan2006
-- LinkedIn: https://www.linkedin.com/in/sovan-barik-711bba326
-- Email: sovanbarik07@gmail.com
+**Sovan Barik**  
+B.Tech — Artificial Intelligence & Machine Learning
+
+- GitHub: [sovan2006](https://github.com/sovan2006)
+- LinkedIn: [Sovan Barik](https://www.linkedin.com/in/sovan-barik-711bba326)
+- Email: [sovanbarik07@gmail.com](mailto:sovanbarik07@gmail.com)
+
+If you find this project helpful, consider giving the repository a star.
