@@ -4,6 +4,7 @@ set -euo pipefail
 REPO_URL="${REPO_URL:-https://github.com/sovan2006/text-summarizer-fastapi.git}"
 APP_DIR="${APP_DIR:-/opt/text-summarizer}"
 SITE_ADDRESS="${1:-:80}"
+CORS_ORIGINS="${2:-}"
 
 echo "==> Checking memory and swap..."
 total_mem_mb="$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo)"
@@ -42,17 +43,21 @@ if [ "$model_size" -lt 100000000 ]; then
   exit 1
 fi
 
-echo "==> Writing .env (SITE_ADDRESS=${SITE_ADDRESS})..."
-printf 'SITE_ADDRESS=%s\nCORS_ORIGINS=\n' "$SITE_ADDRESS" | sudo tee "$APP_DIR/.env" >/dev/null
+echo "==> Writing .env (SITE_ADDRESS=${SITE_ADDRESS}, CORS_ORIGINS=${CORS_ORIGINS})..."
+printf 'SITE_ADDRESS=%s\nCORS_ORIGINS=%s\n' "$SITE_ADDRESS" "$CORS_ORIGINS" | sudo tee "$APP_DIR/.env" >/dev/null
 
 echo "==> Building and starting containers..."
 sudo docker compose -f "$APP_DIR/docker-compose.yml" up -d --build
 
 echo "==> Waiting for application health check..."
+HEALTH_URL="http://127.0.0.1/health"
+if [ "$SITE_ADDRESS" != ":80" ]; then
+  HEALTH_URL="https://${SITE_ADDRESS}/health"
+fi
 for i in $(seq 1 40); do
-  if curl -fsS http://127.0.0.1/health >/dev/null 2>&1; then
-    echo "==> Healthy!"
-    curl -fsS http://127.0.0.1/health
+  if curl -fsS "$HEALTH_URL" >/dev/null 2>&1; then
+    echo "==> Healthy at ${HEALTH_URL}!"
+    curl -fsS "$HEALTH_URL"
     echo
     exit 0
   fi
