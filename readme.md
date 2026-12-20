@@ -1,235 +1,116 @@
-# 📝 AI Text Summarizer using FastAPI & Hugging Face Transformers
-
-[![Python](https://img.shields.io/badge/Python-3.11-blue)]()
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115-green)]()
-[![PyTorch](https://img.shields.io/badge/PyTorch-DeepLearning-red)]()
-[![Transformers](https://img.shields.io/badge/HuggingFace-Transformers-yellow)]()
-
-## 🚀 Live Demo
-
-🔗 **Application:** Add Railway Link Here
-
-📚 **API Documentation:** Add Railway Link Here/docs
-
-💻 **GitHub Repository:** https://github.com/sovan2006/text-summarizer-fastapi
-
----
-
-## 📌 Project Overview
-
-The AI Text Summarizer is a Natural Language Processing (NLP) application that generates concise and meaningful summaries from lengthy text inputs.
-
-The project leverages a fine-tuned T5 Transformer model trained on the SAMSum dataset and provides an interactive web interface powered by FastAPI.
-
-This application demonstrates practical implementation of:
-
-* Natural Language Processing (NLP)
-* Transformer-based Deep Learning Models
-* Model Deployment
-* REST API Development
-* Production-ready FastAPI Applications
-
----
-
-## 🎯 Problem Statement
-
-Reading long documents, articles, and conversations can be time-consuming.
-
-This project aims to automatically generate short and meaningful summaries while preserving the key information from the original content.
-
----
-
-## ✨ Features
-
-✅ AI-powered Text Summarization
-
-✅ Fine-tuned T5 Transformer Model
-
-✅ FastAPI Backend
-
-✅ Interactive Web Interface
-
-✅ Real-time Summary Generation
-
-✅ REST API Support
-
-✅ Deployable on Railway / Render / Hugging Face Spaces
-
----
-
-## 🏗️ System Architecture
-
-User Input
-↓
-FastAPI Backend
-↓
-Text Preprocessing
-↓
-Fine-Tuned T5 Model
-↓
-Summary Generation
-↓
-Frontend Display
-
----
-
-## 🛠️ Tech Stack
-
-### Programming Language
-
-* Python
-
-### Machine Learning
-
-* PyTorch
-* Hugging Face Transformers
-* T5-Small
-
-### Backend
-
-* FastAPI
-* Pydantic
-* Uvicorn
-
-### Frontend
-
-* HTML
-* CSS
-* JavaScript
-* Jinja2 Templates
-
-### Deployment
-
-* Railway
-* GitHub
-
----
-
-## 🤖 Model Information
-
-### Base Model
-
-T5-Small
-
-### Fine-Tuned On
-
-SAMSum Dialogue Summarization Dataset
-
-### Task
-
-Abstractive Text Summarization
-
-### Framework
-
-Transformers + PyTorch
-
----
-
-## 📂 Project Structure
-
-text-summarizer-fastapi/
-
-├── app.py
-
-├── index.html
-
-├── requirements.txt
-
-├── Procfile
-
-├── README.md
-
-├── screenshots/
-
-└── model/
-
----
-
-## 📷 Screenshots
-
-### Home Page
-
-
-
-### Generated Summary
-
-
-
-## ⚙️ Installation
-
-Clone the repository:
-
-```bash
-git clone https://github.com/sovan2006/text-summarizer-fastapi.git
-cd text-summarizer-fastapi
+# SummarIQ AI — Text Summarizer (FastAPI + React + T5)
+
+Dialogue and text summarization powered by a fine-tuned T5-Small model (trained on SAMSum), a FastAPI backend, and the **SummarIQ AI** React + Vite + Tailwind CSS frontend.
+
+- **GitHub Repository:** https://github.com/sovan2006/text-summarizer-fastapi
+- **API Documentation:** `<your-app-url>/docs`
+
+## Project Structure
+
+```text
+.
+├── app.py                   # FastAPI API + static/SPA serving for frontend/dist
+├── requirements.txt         # Backend Python dependencies (transformers v5+)
+├── Dockerfile               # Multi-stage build: Vite frontend + CPU PyTorch FastAPI
+├── docker-compose.yml       # Single-host deployment (app + Caddy reverse proxy)
+├── Caddyfile                # HTTP on :80 by default, auto-HTTPS when SITE_ADDRESS is a domain
+├── deploy/
+│   └── ec2-setup.sh         # Ubuntu 24.04 EC2 bootstrap script (swap, Docker, LFS, compose)
+├── frontend/                # SummarIQ AI (React 19, Vite 8, Tailwind CSS v4, TypeScript)
+├── Text_Summarization/      # Fine-tuned T5-Small model (model.safetensors tracked via Git LFS)
+└── TextSummarizerApplication/ # Training notebook and SAMSum CSV datasets
 ```
 
-Install dependencies:
+## Important: Git LFS Model Weights
+
+`Text_Summarization/model.safetensors` (~242 MB) is tracked with Git LFS. After cloning:
 
 ```bash
+git lfs install
+git lfs pull
+```
+
+## Local Development
+
+### Option 1: Single-origin production build served by FastAPI
+
+```bash
+# 1. Build the frontend for same-origin serving
+cd frontend
+corepack enable
+pnpm install --frozen-lockfile
+VITE_API_BASE_URL=/ pnpm build
+cd ..
+
+# 2. Install backend dependencies and run FastAPI
+python3.11 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
+uvicorn app:app --host 0.0.0.0 --port 8000
 ```
 
-Run the application:
+Open `http://localhost:8000` (SPA) and `http://localhost:8000/docs` (Swagger UI).
+
+### Option 2: Separate Vite dev server + FastAPI backend
+
+Terminal 1 (backend):
+```bash
+uvicorn app:app --host 0.0.0.0 --port 8000 --reload
+```
+
+Terminal 2 (frontend):
+```bash
+cd frontend
+pnpm dev
+```
+
+Open `http://localhost:5173`. FastAPI allows `http://localhost:5173` and `http://127.0.0.1:5173` by default via the `CORS_ORIGINS` environment variable.
+
+## API Endpoints
+
+- `GET /health` → `{"status": "running", "device": "cpu"}`
+- `GET /test-model` → `{"summary": "..."}`
+- `POST /summarize/` → Request: `{"dialogue": "..."}` → Response: `{"summary": "..."}` (returns HTTP 400 on blank input)
+
+## Docker Deployment (Local or AWS EC2)
+
+Build and run with Docker Compose (HTTP on port 80 by default):
 
 ```bash
-uvicorn app:app --reload
+docker compose up -d --build
 ```
 
-Open:
+To enable automatic Let's Encrypt HTTPS with a custom domain pointing at your EC2 instance:
 
 ```bash
-http://127.0.0.1:8000
+echo "SITE_ADDRESS=summariq.yourdomain.com" > .env
+docker compose up -d
 ```
 
----
+### AWS EC2 Quick Setup (Ubuntu 24.04)
 
-## 📡 API Endpoint
+Launch a `t3.small` (recommended, 2 GB RAM) or `t3.micro` (1 GB RAM; script creates a 2 GB swapfile automatically) with inbound ports `22`, `80`, and `443` open, then run:
 
-### POST /summarize
-
-Request:
-
-```json
-{
-    "dialogue": "Your input text here"
-}
+```bash
+curl -fsSL https://raw.githubusercontent.com/sovan2006/text-summarizer-fastapi/main/deploy/ec2-setup.sh | bash
 ```
 
-Response:
+Pass a domain name as the first argument to enable automatic HTTPS:
 
-```json
-{
-    "summary": "Generated summary"
-}
+```bash
+bash deploy/ec2-setup.sh summariq.yourdomain.com
 ```
 
----
+## Notes
 
-## 📈 Future Improvements
+- `Text_Summarization/tokenizer_config.json` uses the `transformers` v5 tokenizer format, so `requirements.txt` pins `transformers>=5.0.0,<6.0.0`.
+- Browser summary history is opt-in and stored locally in `localStorage`.
+- Input text is truncated by the backend to 512 model tokens.
+- Note: The model training notebook tokenized dialogues without a `"summarize: "` prefix, while `app.py` currently preserves the upstream `"summarize: "` prefix.
 
-* PDF Summarization
-* Multi-language Summarization
-* Document Upload Support
-* User Authentication
-* Docker Deployment
-* Cloud-based Model Serving
-* LLM Integration
+## Author
 
----
-
-## 👨‍💻 Author
-
-### Sovan Barik
-
-B.Tech Artificial Intelligence & Machine Learning
-
-Machine Learning | NLP | Generative AI | FastAPI
-
-📧 Email: sovanbarik07@gmail.com
-
-🔗 GitHub: https://github.com/sovan2006
-
-🔗 LinkedIn: www.linkedin.com/in/sovan-barik-711bba326
-
-
+**Sovan Barik** — B.Tech Artificial Intelligence & Machine Learning
+- GitHub: https://github.com/sovan2006
+- LinkedIn: https://www.linkedin.com/in/sovan-barik-711bba326
+- Email: sovanbarik07@gmail.com

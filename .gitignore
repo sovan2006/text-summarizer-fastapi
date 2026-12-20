@@ -1,6 +1,7 @@
 # Python
 __pycache__/
 *.pyc
+*.pyo
 
 # Mac
 .DS_Store
@@ -10,6 +11,11 @@ __pycache__/
 
 # VS Code
 .vscode/
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
 
 # Training checkpoints
 results/checkpoint-*/
@@ -27,11 +33,6 @@ venv/
 env/
 .venv/
 
-__pycache__/
-*.pyc
-.ipynb_checkpoints/
-.DS_Store
-
 # Models
 results/
 *.safetensors
@@ -39,10 +40,14 @@ results/
 *.pth
 *.bin
 
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/.env*
+!frontend/.env.example
+
 # Datasets
 *.csv
 
 # Notebook
 *.ipynb
-
-.vscode/
